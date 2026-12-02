@@ -14,6 +14,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 @Slf4j
@@ -23,11 +26,12 @@ public class QuoteService {
 
     private final BinanceClient binanceClient;
     private final AtomicReference<Map<String, BigDecimal>> cache = new AtomicReference<>(Map.of());
+    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
 
     @Value("${binance.symbols}")
     private String symbols;
 
-    @PostConstruct
+
     public void obterCotacoes(){
         try {
             Map<String, BigDecimal> novoMapa = new HashMap<>();
@@ -42,6 +46,28 @@ public class QuoteService {
             log.info("Erro ao buscar cotações: {}", e.getMessage());
         }
 
-
     }
+
+    @PostConstruct
+    public void buscaAgendada(){
+        scheduler.scheduleWithFixedDelay(this::obterCotacoes, 0, 2, TimeUnit.SECONDS);
+    }
+
+    public List<BinanceTickerDTO> listarTodasCotacoes() {
+        return cache.get().entrySet().stream()
+                .map(entry -> new BinanceTickerDTO(entry.getKey(), entry.getValue()))
+                .toList();
+    }
+
+    public BinanceTickerDTO buscarCotacao(String symbol) {
+        String chave = symbol.trim().toUpperCase();
+        BigDecimal preco = cache.get().get(chave);
+
+        if (preco == null) {
+            return null;
+        }
+        return new BinanceTickerDTO(chave, preco);
+    }
+
+
 }
