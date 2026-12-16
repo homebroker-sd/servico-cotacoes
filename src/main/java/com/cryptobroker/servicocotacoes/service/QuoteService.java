@@ -16,11 +16,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Uma thread agendada busca os precos na Binance e troca o mapa inteiro de uma vez
- * (AtomicReference). As threads HTTP so leem esse mapa, que e imutavel: nunca veem
- * uma atualizacao pela metade e nunca precisam esperar um lock.
- */
 @Slf4j
 @RequiredArgsConstructor
 @Service
